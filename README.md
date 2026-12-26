@@ -75,7 +75,7 @@ git tag -a v1.0.1 -m "Release v1.0.1"
 git push origin v1.0.1
 ```
 
-形如 `v1.1.0-beta.1` 的标签会生成预发布版。在 GitHub 网页发布 Release 时，工作流也会为该标签补充安装包。手动运行 Actions 中的 Release 工作流只验证构建，不会发布。
+形如 `v1.1.0-beta.1` 的标签会生成预发布版。在 GitHub 网页发布 Release 时，工作流也会为该标签补充安装包。如果构建机分配失败，可以在 Actions → Release → Run workflow 中填写已有标签重试发布，无需删除或重打标签。留空只验证构建。
 
 ## 第三方组件
 
