@@ -23,6 +23,7 @@ xcodebuild "${settings[@]}" -configuration Release -destination 'generic/platfor
 mkdir -p dist
 stage=$(mktemp -d "$PWD/.build/PulseBar.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
+chmod 755 "$stage"
 app="$stage/PulseBar.app"
 ditto "$derived/Build/Products/Release/PulseBar.app" "$app"
 ln -s /Applications "$stage/Applications"
