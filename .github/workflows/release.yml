@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['**']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dmg:
+    if: github.event.deleted != true
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Test, build and verify universal DMG
+        run: ./script/build_dmg.sh "$GITHUB_REF_NAME"
+
+      - name: Publish DMG and checksum
+        if: github.ref_type == 'tag' && github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          assets=(dist/PulseBar.dmg dist/PulseBar.dmg.sha256)
+          if existing=$(gh release view --json assets --jq '.assets[].name' -- "$tag"); then
+            # 保留在网页上填写的说明，重跑时不替换已发布的文件。
+            if grep -Fxq PulseBar.dmg <<< "$existing" && grep -Fxq PulseBar.dmg.sha256 <<< "$existing"; then
+              echo "Release already contains the DMG and checksum."
+              exit 0
+            fi
+            gh release upload -- "$tag" "${assets[@]}"
+          else
+            flags=()
+            if [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+- ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create --verify-tag --title "PulseBar $tag" \
+              --notes "下载 **PulseBar.dmg**，打开后将 PulseBar 拖入 Applications。支持 macOS 14.2 及以上版本，兼容 Apple 芯片与 Intel Mac。
+
+          应用未经过 Apple 公证。首次打开、校验和音频权限请参阅 [安装说明]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#安装)。" \
+              "${flags[@]}" -- "$tag" "${assets[@]}"
+          fi

@@ -1,0 +1,4 @@
+// 构建默认使用本机临时签名。开发团队和证书仅在本机配置。
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Signing.local.xcconfig"
